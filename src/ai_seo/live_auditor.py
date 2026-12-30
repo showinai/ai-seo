@@ -26,7 +26,7 @@ from ai_seo.llms_txt_validator import validate_llms_txt_content
 from ai_seo.models import DomainAuditRecord, LlmsTxtValidationResult, RobotsAuditResult
 from ai_seo.robots_ai_audit import audit_robots_text
 
-USER_AGENT = "ai-seo/0.1.0 (+https://github.com/showinai/ai-seo; academic-research)"
+USER_AGENT = "ai-seo/0.1.1 (+https://github.com/showinai/ai-seo; academic-research)"
 MAX_BODY_BYTES = 512_000
 DEFAULT_TIMEOUT_S = 10.0
 

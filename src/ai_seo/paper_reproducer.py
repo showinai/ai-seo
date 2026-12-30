@@ -522,7 +522,7 @@ def render_paper_tables_markdown(results: dict[str, Any]) -> str:
     cs = aud["corpus_summary"]
     lines: list[str] = []
 
-    lines.append("# Reproducible Empirical Tables — `ai-seo` v0.1.0")
+    lines.append("# Reproducible Empirical Tables — `ai-seo` v0.1.1")
     lines.append("")
     lines.append("> Generated deterministically by `ai-seo reproduce`. Zero synthetic imputation; all unavailable/untriggered/WAF-blocked denominators are reported honestly as `N/A (null)`. All p-values report exact combinatorial / permutation inference alongside global 19-test Holm-Bonferroni FWER adjustment.")
     lines.append("")
@@ -762,7 +762,7 @@ def reproduce_paper_artifacts(
 
     results = {
         "schema_version": "ai_seo.reproduce_results.v1",
-        "package_version": "0.1.0",
+        "package_version": "0.1.1",
         "citation_dataset_provenance": citation_payload.get("provenance"),
         "crawler_audit_provenance": audit_payload.get("provenance"),
         "four_engine_citation_benchmark": cit,

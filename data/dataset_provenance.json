@@ -1,6 +1,7 @@
 {
   "schema_version": "ai_seo.dataset_provenance.v1",
-  "generated_at_utc": "2026-12-30T11:15:00Z",
+  "package_version": "0.1.1",
+  "generated_at_utc": "2026-12-30T11:55:00Z",
   "author": "Lucas Vance (ShowInAI Research)",
   "orcid": "0009-0004-1476-4367",
   "contact": "research@showinai.com",
@@ -21,11 +22,11 @@
     },
     "outputs/reproduce_results.json": {
       "bytes": 43938,
-      "sha256": "722291d17baddf0358a448c0b7c2f8cabdfa19fc1b82e518461e374d7522db6d"
+      "sha256": "55355129f1be45a63be56a220f8caef716fd7018534c17a12db6efd41e595d3c"
     },
     "outputs/paper_tables.md": {
       "bytes": 10867,
-      "sha256": "229ec06948172ce26c381ad732edeb9448a5110dea18820689303ba5fd1ecae2"
+      "sha256": "0029cb508bdff76aa31922085c408be734c2665a2705c78cdd5f5965f3e08c4d"
     },
     "viewer/domain_governance_98.jsonl": {
       "bytes": 138747,

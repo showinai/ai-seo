@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-seo"
-version = "0.1.0"
+version = "0.1.1"
 description = "Open-source zero-dependency AI SEO, Generative Engine Optimization (GEO), and Answer Engine Optimization (AEO) evaluation toolkit for AI search visibility, 4-engine brand citation tracking (ChatGPT, Perplexity, Google AI Overviews, Gemini), AI crawler robots.txt auditing, and llms.txt validation."
 readme = "README.md"
 license = "MIT"

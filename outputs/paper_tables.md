@@ -1,4 +1,4 @@
-# Reproducible Empirical Tables — `ai-seo` v0.1.0
+# Reproducible Empirical Tables — `ai-seo` v0.1.1
 
 > Generated deterministically by `ai-seo reproduce`. Zero synthetic imputation; all unavailable/untriggered/WAF-blocked denominators are reported honestly as `N/A (null)`. All p-values report exact combinatorial / permutation inference alongside global 19-test Holm-Bonferroni FWER adjustment.
 
