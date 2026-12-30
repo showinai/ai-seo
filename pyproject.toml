@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-seo"
+version = "0.1.0"
+description = "Open-source zero-dependency AI SEO, Generative Engine Optimization (GEO), and Answer Engine Optimization (AEO) evaluation toolkit for AI search visibility, 4-engine brand citation tracking (ChatGPT, Perplexity, Google AI Overviews, Gemini), AI crawler robots.txt auditing, and llms.txt validation."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+  { name = "Lucas Vance", email = "research@showinai.com" }
+]
+maintainers = [
+  { name = "Lucas Vance", email = "research@showinai.com" }
+]
+keywords = [
+  "ai-seo",
+  "generative-engine-optimization",
+  "answer-engine-optimization",
+  "geo",
+  "aeo",
+  "ai-search-visibility",
+  "brand-citation-tracking",
+  "llms-txt",
+  "robots-txt",
+  "ai-crawlers",
+  "chatgpt-seo",
+  "perplexity",
+  "google-ai-overviews",
+  "gemini",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://www.showinai.com/"
+Repository = "https://github.com/showinai/ai-seo"
+Documentation = "https://github.com/showinai/ai-seo#readme"
+Issues = "https://github.com/showinai/ai-seo/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.2", "pytest-cov>=5.0", "build>=1.2", "twine>=5.0", "ruff>=0.6"]
+
+[project.scripts]
+ai-seo = "ai_seo.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.coverage.run]
+source = ["ai_seo"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+
+[tool.ruff]
+line-length = 115
+target-version = "py310"

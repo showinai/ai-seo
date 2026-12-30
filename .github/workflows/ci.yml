@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-pack:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run Ruff lint
+        run: ruff check src tests
+
+      - name: Run Pytest with coverage (>=85% gate)
+        run: pytest --cov=ai_seo --cov-report=term-missing --cov-fail-under=85
+
+      - name: Build sdist and wheel and verify with twine --strict
+        run: |
+          python -m build --outdir dist .
+          twine check --strict dist/*
+
+      - name: Smoke-test clean wheel installation and CLI paper reproduction
+        run: |
+          python -m venv /tmp/smoke-venv
+          /tmp/smoke-venv/bin/pip install --no-deps dist/*.whl
+          /tmp/smoke-venv/bin/ai-seo --version
+          /tmp/smoke-venv/bin/ai-seo reproduce \
+            --citation-data data/email_marketing_4engine_2026_12.json \
+            --audit-data data/live_ai_crawler_llms_audit_2026_12.json \
+            --out-json /tmp/reproduce_smoke.json \
+            --out-md /tmp/paper_tables_smoke.md

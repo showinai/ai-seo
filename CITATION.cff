@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+title: "ai-seo: Reproducible AI SEO, Generative Engine Optimization (GEO), Four-Engine Citation Variance, AI Crawler robots.txt, and llms.txt Evaluation Toolkit"
+message: "If you use ai-seo or its accompanying multi-vertical AI crawler and four-engine citation datasets in academic or engineering research, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: "Vance"
+    given-names: "Lucas"
+    affiliation: "ShowInAI Research"
+    email: "research@showinai.com"
+    website: "https://www.showinai.com/"
+version: "0.1.0"
+date-released: "2026-12-30"
+license: MIT
+repository-code: "https://github.com/showinai/ai-seo"
+url: "https://www.showinai.com/"
+abstract: >-
+  ai-seo is a zero-dependency, MIT-licensed Python toolkit and reproducible
+  empirical benchmark for AI SEO, Generative Engine Optimization (GEO),
+  Answer Engine Optimization (AEO), and AI search visibility measurement. It
+  implements RFC 9309 robots.txt auditing across 14 AI search-grounding and
+  model-training crawlers, deterministic llmstxt.org Markdown validation with
+  soft-404 HTML detection, Null-Honest four-engine brand citation and Top-1
+  agreement metrics (ChatGPT Search, Perplexity, Google AI Overviews, Google
+  Gemini), and exact non-parametric statistical tests linking crawler policies
+  and /llms.txt adoption to observed AI search citations.
+keywords:
+  - ai seo
+  - generative engine optimization
+  - answer engine optimization
+  - ai search visibility
+  - brand citation tracking
+  - llms.txt
+  - robots.txt
+  - ai crawlers
+  - chatgpt seo
+  - perplexity
+  - google ai overviews
+  - gemini
