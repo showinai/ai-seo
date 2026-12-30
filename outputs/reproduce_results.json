@@ -44,6 +44,8 @@
     "overall": {
       "total_evaluations": 52,
       "active_triggered_evaluations": 42,
+      "brand_mentioning_evaluations": 40,
+      "url_grounded_evaluations": 38,
       "untriggered_google_aio_evaluations": 10,
       "total_citations": 331,
       "vendor_citations": 188,
@@ -56,8 +58,20 @@
       "vendor_share_pct": 56.8,
       "mean_citations_per_eval": 6.4,
       "mean_citations_per_triggered": 7.9,
+      "mean_citations_per_url_grounded": 8.7,
       "unique_third_party_domains_in_top_list": 89,
-      "top_third_party_catalog_count": 15
+      "unique_top5_listed_third_party_domains": 89,
+      "top_third_party_catalog_count": 15,
+      "top5_truncation_audit": {
+        "truncated_active_responses": 14,
+        "truncated_third_party_citation_slots": 35,
+        "catalog_only_engine_links": [
+          {
+            "root_domain": "nervecentral.com",
+            "engine": "perplexity"
+          }
+        ]
+      }
     },
     "by_engine": [
       {
@@ -66,11 +80,15 @@
         "evaluations": 10,
         "triggered_responses": 0,
         "trigger_rate_pct": 0.0,
+        "brand_mentioning_responses": 0,
+        "url_grounded_responses": 0,
+        "url_grounded_rate_pct": 0.0,
         "total_citations": 0,
         "vendor_citations": 0,
         "third_party_citations": 0,
         "mean_citations_per_eval": 0.0,
         "mean_citations_per_triggered": null,
+        "mean_citations_per_url_grounded": null,
         "third_party_share_pct": null,
         "third_party_share_ci95_pct": [
           null,
@@ -80,6 +98,7 @@
         "mean_cohort_brands_per_eval": 0.0,
         "mean_cohort_brands_per_triggered": null,
         "unique_top_third_party_domains": 0,
+        "unique_top5_listed_third_party_domains": 0,
         "fan_out_runs": 0,
         "mean_fan_out_queries": null
       },
@@ -89,11 +108,15 @@
         "evaluations": 15,
         "triggered_responses": 15,
         "trigger_rate_pct": 100.0,
+        "brand_mentioning_responses": 15,
+        "url_grounded_responses": 15,
+        "url_grounded_rate_pct": 100.0,
         "total_citations": 162,
         "vendor_citations": 118,
         "third_party_citations": 44,
         "mean_citations_per_eval": 10.8,
         "mean_citations_per_triggered": 10.8,
+        "mean_citations_per_url_grounded": 10.8,
         "third_party_share_pct": 27.2,
         "third_party_share_ci95_pct": [
           20.9,
@@ -103,6 +126,7 @@
         "mean_cohort_brands_per_eval": 2.2,
         "mean_cohort_brands_per_triggered": 2.2,
         "unique_top_third_party_domains": 34,
+        "unique_top5_listed_third_party_domains": 34,
         "fan_out_runs": 15,
         "mean_fan_out_queries": 3.3
       },
@@ -112,11 +136,15 @@
         "evaluations": 12,
         "triggered_responses": 12,
         "trigger_rate_pct": 100.0,
+        "brand_mentioning_responses": 12,
+        "url_grounded_responses": 8,
+        "url_grounded_rate_pct": 66.7,
         "total_citations": 19,
         "vendor_citations": 11,
         "third_party_citations": 8,
         "mean_citations_per_eval": 1.6,
         "mean_citations_per_triggered": 1.6,
+        "mean_citations_per_url_grounded": 2.4,
         "third_party_share_pct": 42.1,
         "third_party_share_ci95_pct": [
           23.1,
@@ -126,6 +154,7 @@
         "mean_cohort_brands_per_eval": 2.3,
         "mean_cohort_brands_per_triggered": 2.3,
         "unique_top_third_party_domains": 7,
+        "unique_top5_listed_third_party_domains": 7,
         "fan_out_runs": 0,
         "mean_fan_out_queries": null
       },
@@ -135,11 +164,15 @@
         "evaluations": 15,
         "triggered_responses": 15,
         "trigger_rate_pct": 100.0,
+        "brand_mentioning_responses": 13,
+        "url_grounded_responses": 15,
+        "url_grounded_rate_pct": 100.0,
         "total_citations": 150,
         "vendor_citations": 59,
         "third_party_citations": 91,
         "mean_citations_per_eval": 10.0,
         "mean_citations_per_triggered": 10.0,
+        "mean_citations_per_url_grounded": 10.0,
         "third_party_share_pct": 60.7,
         "third_party_share_ci95_pct": [
           52.7,
@@ -149,6 +182,7 @@
         "mean_cohort_brands_per_eval": 2.7,
         "mean_cohort_brands_per_triggered": 2.7,
         "unique_top_third_party_domains": 58,
+        "unique_top5_listed_third_party_domains": 58,
         "fan_out_runs": 0,
         "mean_fan_out_queries": null
       }
@@ -185,10 +219,16 @@
         "brand_name": "Klaviyo",
         "brand_domain": "klaviyo.com",
         "mentions_count": 28,
+        "explicit_cited_evaluations": 12,
+        "explicit_citation_source": "row_level_observations",
         "all4_mention_rate_pct": 53.8,
         "active3_mention_rate_pct": 66.7,
         "explicit_citation_rate_pct": 23.1,
+        "all4_explicit_citation_rate_pct": 23.1,
+        "active3_explicit_citation_rate_pct": 28.6,
+        "url_grounded_explicit_citation_rate_pct": 31.6,
         "mention_to_citation_gap_pp": 30.7,
+        "active3_mention_to_citation_gap_pp": 38.1,
         "win_rate_pct": 28.8,
         "wins_count": 15,
         "avg_position": 2,
@@ -203,10 +243,16 @@
         "brand_name": "Customer.io",
         "brand_domain": "customer.io",
         "mentions_count": 20,
+        "explicit_cited_evaluations": 6,
+        "explicit_citation_source": "cohort_aggregate_exact_integer",
         "all4_mention_rate_pct": 38.5,
         "active3_mention_rate_pct": 47.6,
         "explicit_citation_rate_pct": 11.5,
+        "all4_explicit_citation_rate_pct": 11.5,
+        "active3_explicit_citation_rate_pct": 14.3,
+        "url_grounded_explicit_citation_rate_pct": 15.8,
         "mention_to_citation_gap_pp": 27.0,
+        "active3_mention_to_citation_gap_pp": 33.3,
         "win_rate_pct": 19.2,
         "wins_count": 10,
         "avg_position": 2.5,
@@ -221,10 +267,16 @@
         "brand_name": "ActiveCampaign",
         "brand_domain": "activecampaign.com",
         "mentions_count": 19,
+        "explicit_cited_evaluations": 8,
+        "explicit_citation_source": "cohort_aggregate_exact_integer",
         "all4_mention_rate_pct": 36.5,
         "active3_mention_rate_pct": 45.2,
         "explicit_citation_rate_pct": 15.4,
+        "all4_explicit_citation_rate_pct": 15.4,
+        "active3_explicit_citation_rate_pct": 19.0,
+        "url_grounded_explicit_citation_rate_pct": 21.1,
         "mention_to_citation_gap_pp": 21.1,
+        "active3_mention_to_citation_gap_pp": 26.2,
         "win_rate_pct": 15.4,
         "wins_count": 8,
         "avg_position": 3.4,
@@ -239,10 +291,16 @@
         "brand_name": "Brevo",
         "brand_domain": "brevo.com",
         "mentions_count": 19,
+        "explicit_cited_evaluations": 8,
+        "explicit_citation_source": "cohort_aggregate_exact_integer",
         "all4_mention_rate_pct": 36.5,
         "active3_mention_rate_pct": 45.2,
         "explicit_citation_rate_pct": 15.4,
+        "all4_explicit_citation_rate_pct": 15.4,
+        "active3_explicit_citation_rate_pct": 19.0,
+        "url_grounded_explicit_citation_rate_pct": 21.1,
         "mention_to_citation_gap_pp": 21.1,
+        "active3_mention_to_citation_gap_pp": 26.2,
         "win_rate_pct": 7.7,
         "wins_count": 4,
         "avg_position": 4.3,
@@ -257,10 +315,16 @@
         "brand_name": "Mailchimp",
         "brand_domain": "mailchimp.com",
         "mentions_count": 12,
+        "explicit_cited_evaluations": 3,
+        "explicit_citation_source": "cohort_aggregate_exact_integer",
         "all4_mention_rate_pct": 23.1,
         "active3_mention_rate_pct": 28.6,
         "explicit_citation_rate_pct": 5.8,
+        "all4_explicit_citation_rate_pct": 5.8,
+        "active3_explicit_citation_rate_pct": 7.1,
+        "url_grounded_explicit_citation_rate_pct": 7.9,
         "mention_to_citation_gap_pp": 17.3,
+        "active3_mention_to_citation_gap_pp": 21.5,
         "win_rate_pct": 0,
         "wins_count": 0,
         "avg_position": 3.3,
@@ -275,10 +339,16 @@
         "brand_name": "Kit",
         "brand_domain": "kit.com",
         "mentions_count": 3,
+        "explicit_cited_evaluations": 1,
+        "explicit_citation_source": "cohort_aggregate_exact_integer",
         "all4_mention_rate_pct": 5.8,
         "active3_mention_rate_pct": 7.1,
         "explicit_citation_rate_pct": 1.9,
+        "all4_explicit_citation_rate_pct": 1.9,
+        "active3_explicit_citation_rate_pct": 2.4,
+        "url_grounded_explicit_citation_rate_pct": 2.6,
         "mention_to_citation_gap_pp": 3.9,
+        "active3_mention_to_citation_gap_pp": 4.7,
         "win_rate_pct": 5.8,
         "wins_count": 3,
         "avg_position": 1.7,
@@ -291,6 +361,7 @@
     ],
     "pairwise_top1_agreement": {
       "google_aio_vs_chatgpt": {
+        "definition": "first_mentioned_cohort_brand_rank1_within_6_brand_cohort",
         "comparable_prompts": 0,
         "matching_top1_prompts": 0,
         "agreement_pct": null,
@@ -300,6 +371,7 @@
         ]
       },
       "google_aio_vs_gemini": {
+        "definition": "first_mentioned_cohort_brand_rank1_within_6_brand_cohort",
         "comparable_prompts": 0,
         "matching_top1_prompts": 0,
         "agreement_pct": null,
@@ -309,6 +381,7 @@
         ]
       },
       "google_aio_vs_perplexity": {
+        "definition": "first_mentioned_cohort_brand_rank1_within_6_brand_cohort",
         "comparable_prompts": 0,
         "matching_top1_prompts": 0,
         "agreement_pct": null,
@@ -318,6 +391,7 @@
         ]
       },
       "chatgpt_vs_gemini": {
+        "definition": "first_mentioned_cohort_brand_rank1_within_6_brand_cohort",
         "comparable_prompts": 12,
         "matching_top1_prompts": 10,
         "agreement_pct": 83.3,
@@ -327,6 +401,7 @@
         ]
       },
       "chatgpt_vs_perplexity": {
+        "definition": "first_mentioned_cohort_brand_rank1_within_6_brand_cohort",
         "comparable_prompts": 13,
         "matching_top1_prompts": 10,
         "agreement_pct": 76.9,
@@ -336,6 +411,7 @@
         ]
       },
       "gemini_vs_perplexity": {
+        "definition": "first_mentioned_cohort_brand_rank1_within_6_brand_cohort",
         "comparable_prompts": 11,
         "matching_top1_prompts": 9,
         "agreement_pct": 81.8,
@@ -347,36 +423,55 @@
     },
     "pairwise_domain_jaccard": {
       "google_aio_vs_chatgpt": {
+        "domain_scope": "top5_listed_per_response_third_party_domains",
         "domains_e1": 0,
         "domains_e2": 34,
         "shared_domains": 0,
         "jaccard_index": 0.0,
-        "shared_examples": []
+        "shared_examples": [],
+        "reconciled_with_catalog_shared_domains": 0,
+        "reconciled_with_catalog_jaccard_index": 0.0,
+        "reconciled_with_catalog_shared_examples": []
       },
       "google_aio_vs_gemini": {
+        "domain_scope": "top5_listed_per_response_third_party_domains",
         "domains_e1": 0,
         "domains_e2": 7,
         "shared_domains": 0,
         "jaccard_index": 0.0,
-        "shared_examples": []
+        "shared_examples": [],
+        "reconciled_with_catalog_shared_domains": 0,
+        "reconciled_with_catalog_jaccard_index": 0.0,
+        "reconciled_with_catalog_shared_examples": []
       },
       "google_aio_vs_perplexity": {
+        "domain_scope": "top5_listed_per_response_third_party_domains",
         "domains_e1": 0,
         "domains_e2": 58,
         "shared_domains": 0,
         "jaccard_index": 0.0,
-        "shared_examples": []
+        "shared_examples": [],
+        "reconciled_with_catalog_shared_domains": 0,
+        "reconciled_with_catalog_jaccard_index": 0.0,
+        "reconciled_with_catalog_shared_examples": []
       },
       "chatgpt_vs_gemini": {
+        "domain_scope": "top5_listed_per_response_third_party_domains",
         "domains_e1": 34,
         "domains_e2": 7,
         "shared_domains": 1,
         "jaccard_index": 0.025,
         "shared_examples": [
           "zapier.com"
+        ],
+        "reconciled_with_catalog_shared_domains": 1,
+        "reconciled_with_catalog_jaccard_index": 0.025,
+        "reconciled_with_catalog_shared_examples": [
+          "zapier.com"
         ]
       },
       "chatgpt_vs_perplexity": {
+        "domain_scope": "top5_listed_per_response_third_party_domains",
         "domains_e1": 34,
         "domains_e2": 58,
         "shared_domains": 8,
@@ -390,14 +485,34 @@
           "shopify.com",
           "softwareinspect.com",
           "zapier.com"
+        ],
+        "reconciled_with_catalog_shared_domains": 9,
+        "reconciled_with_catalog_jaccard_index": 0.1071,
+        "reconciled_with_catalog_shared_examples": [
+          "capterra.com",
+          "emailsoftwareinsights.com",
+          "martechdevs.com",
+          "nervecentral.com",
+          "parse.gl",
+          "saas-expert.com",
+          "shopify.com",
+          "softwareinspect.com",
+          "zapier.com"
         ]
       },
       "gemini_vs_perplexity": {
+        "domain_scope": "top5_listed_per_response_third_party_domains",
         "domains_e1": 7,
         "domains_e2": 58,
         "shared_domains": 2,
         "jaccard_index": 0.0317,
         "shared_examples": [
+          "thefrontkit.com",
+          "zapier.com"
+        ],
+        "reconciled_with_catalog_shared_domains": 2,
+        "reconciled_with_catalog_jaccard_index": 0.0312,
+        "reconciled_with_catalog_shared_examples": [
           "thefrontkit.com",
           "zapier.com"
         ]
@@ -417,7 +532,8 @@
         ],
         "odds_ratio": 4.136,
         "odds_ratio_infinite": false,
-        "p_value": 2.25173e-09
+        "p_value": 2.25173e-09,
+        "p_value_method": "exact_fisher_two_sided"
       },
       "perplexity_vs_gemini": {
         "table": [
@@ -432,7 +548,8 @@
         ],
         "odds_ratio": 2.121,
         "odds_ratio_infinite": false,
-        "p_value": 0.142208
+        "p_value": 0.142208,
+        "p_value_method": "exact_fisher_two_sided"
       },
       "gemini_vs_chatgpt": {
         "table": [
@@ -447,7 +564,8 @@
         ],
         "odds_ratio": 1.95,
         "odds_ratio_infinite": false,
-        "p_value": 0.186843
+        "p_value": 0.186843,
+        "p_value_method": "exact_fisher_two_sided"
       }
     }
   },
@@ -650,7 +768,8 @@
         "block_rate_ci95_pct": [
           1.1,
           9.0
-        ]
+        ],
+        "token_semantics": "product_control_token_training_and_non_search_gemini_vertex_grounding"
       },
       {
         "bot": "CCBot",
@@ -747,7 +866,8 @@
         "both_blocked": 3,
         "search_allowed_training_blocked": 2,
         "search_blocked_training_allowed": 0,
-        "p_value": 0.5
+        "p_value": 0.5,
+        "p_value_method": "exact_binomial_mcnemar"
       },
       "ChatGPT-User_vs_GPTBot": {
         "search_bot": "ChatGPT-User",
@@ -757,7 +877,8 @@
         "both_blocked": 3,
         "search_allowed_training_blocked": 2,
         "search_blocked_training_allowed": 0,
-        "p_value": 0.5
+        "p_value": 0.5,
+        "p_value_method": "exact_binomial_mcnemar"
       },
       "Claude-SearchBot_vs_ClaudeBot": {
         "search_bot": "Claude-SearchBot",
@@ -767,7 +888,8 @@
         "both_blocked": 2,
         "search_allowed_training_blocked": 2,
         "search_blocked_training_allowed": 0,
-        "p_value": 0.5
+        "p_value": 0.5,
+        "p_value_method": "exact_binomial_mcnemar"
       },
       "Claude-User_vs_ClaudeBot": {
         "search_bot": "Claude-User",
@@ -777,7 +899,8 @@
         "both_blocked": 2,
         "search_allowed_training_blocked": 2,
         "search_blocked_training_allowed": 0,
-        "p_value": 0.5
+        "p_value": 0.5,
+        "p_value_method": "exact_binomial_mcnemar"
       },
       "PerplexityBot_vs_CCBot": {
         "search_bot": "PerplexityBot",
@@ -787,7 +910,8 @@
         "both_blocked": 3,
         "search_allowed_training_blocked": 4,
         "search_blocked_training_allowed": 0,
-        "p_value": 0.125
+        "p_value": 0.125,
+        "p_value_method": "exact_binomial_mcnemar"
       },
       "PerplexityBot_vs_GPTBot": {
         "search_bot": "PerplexityBot",
@@ -797,7 +921,8 @@
         "both_blocked": 3,
         "search_allowed_training_blocked": 2,
         "search_blocked_training_allowed": 0,
-        "p_value": 0.5
+        "p_value": 0.5,
+        "p_value_method": "exact_binomial_mcnemar"
       }
     },
     "by_role": {
@@ -975,7 +1100,8 @@
         ],
         "odds_ratio": 2.758,
         "odds_ratio_infinite": false,
-        "p_value": 0.207489
+        "p_value": 0.207489,
+        "p_value_method": "exact_fisher_two_sided"
       },
       "saas_vendors_vs_publishers_llms_txt_fisher": {
         "saas_valid": 36,
@@ -996,7 +1122,8 @@
         ],
         "odds_ratio": 0.964,
         "odds_ratio_infinite": false,
-        "p_value": 1.0
+        "p_value": 1.0,
+        "p_value_method": "exact_fisher_two_sided"
       },
       "major_authorities_vs_saas_gptbot_block_fisher": {
         "authorities_blocked": 3,
@@ -1017,7 +1144,8 @@
         ],
         "odds_ratio": null,
         "odds_ratio_infinite": true,
-        "p_value": 0.00163647
+        "p_value": 0.00163647,
+        "p_value_method": "exact_fisher_two_sided"
       },
       "major_authorities_vs_saas_llms_txt_fisher": {
         "authorities_valid": 2,
@@ -1038,7 +1166,8 @@
         ],
         "odds_ratio": 0.178,
         "odds_ratio_infinite": false,
-        "p_value": 0.0853113
+        "p_value": 0.0853113,
+        "p_value_method": "exact_fisher_two_sided"
       },
       "major_authorities_vs_cited_3p_llms_txt_fisher": {
         "authorities_valid": 2,
@@ -1059,7 +1188,8 @@
         ],
         "odds_ratio": 0.108,
         "odds_ratio_infinite": false,
-        "p_value": 0.0174881
+        "p_value": 0.0174881,
+        "p_value_method": "exact_fisher_two_sided"
       }
     },
     "benchmark_joint_linkage": {
@@ -1071,30 +1201,126 @@
       "spearman_citations_vs_search_bots_allowed": {
         "n": 40,
         "rho": -0.0291,
-        "p_value": 0.858403
+        "p_value": 1.0,
+        "exact_p_value": 1.0,
+        "asymptotic_p_value": 0.858403,
+        "p_value_method": "exact_permutation"
       },
       "spearman_citations_vs_training_bots_allowed": {
         "n": 40,
         "rho": -0.222,
-        "p_value": 0.168632
+        "p_value": 0.16654,
+        "exact_p_value": 0.16654,
+        "asymptotic_p_value": 0.168632,
+        "p_value_method": "exact_permutation"
       },
       "mann_whitney_citations_llms_present_vs_absent": {
         "mean_citations_with_llms": 4.32,
+        "sd_citations_with_llms": 6.42,
+        "median_citations_with_llms": 2.0,
+        "iqr_citations_with_llms": [
+          1.0,
+          3.0
+        ],
         "mean_citations_without_llms": 1.62,
+        "sd_citations_without_llms": 0.52,
+        "median_citations_without_llms": 2.0,
+        "iqr_citations_without_llms": [
+          1.0,
+          2.0
+        ],
         "n1": 31,
         "n2": 8,
         "u_stat": 148.5,
         "rank_biserial_r": 0.198,
-        "p_value": 0.380685
+        "p_value": 0.382559,
+        "exact_p_value": 0.382559,
+        "asymptotic_p_value": 0.380685,
+        "p_value_method": "exact_combinatorial_midrank"
       },
       "mann_whitney_citations_training_blocked_vs_open": {
         "mean_citations_training_blocked": 5.0,
+        "sd_citations_training_blocked": 6.16,
+        "median_citations_training_blocked": 2.0,
+        "iqr_citations_training_blocked": [
+          2.0,
+          3.0
+        ],
         "mean_citations_training_open": 3.54,
+        "sd_citations_training_open": 5.75,
+        "median_citations_training_open": 2.0,
+        "iqr_citations_training_open": [
+          1.0,
+          3.0
+        ],
         "n1": 5,
         "n2": 35,
         "u_stat": 121.0,
         "rank_biserial_r": 0.383,
-        "p_value": 0.156536
+        "p_value": 0.140363,
+        "exact_p_value": 0.140363,
+        "asymptotic_p_value": 0.156536,
+        "p_value_method": "exact_combinatorial_midrank"
+      },
+      "third_party_only_sensitivity": {
+        "n_llms_verifiable": 33,
+        "n_robots_verifiable": 34,
+        "mann_whitney_3p_only_llms_present_vs_absent": {
+          "group_with_llms": {
+            "n": 26,
+            "mean": 1.88,
+            "sd": 1.11,
+            "median": 1.5,
+            "q25": 1.0,
+            "q75": 2.75,
+            "iqr": 1.75
+          },
+          "group_without_llms": {
+            "n": 7,
+            "mean": 1.71,
+            "sd": 0.49,
+            "median": 2.0,
+            "q25": 1.5,
+            "q75": 2.0,
+            "iqr": 0.5
+          },
+          "n1": 26,
+          "n2": 7,
+          "u_stat": 89.0,
+          "rank_biserial_r": -0.022,
+          "p_value": 0.958143,
+          "exact_p_value": 0.958143,
+          "asymptotic_p_value": 0.943422,
+          "p_value_method": "exact_combinatorial_midrank"
+        },
+        "mann_whitney_3p_only_training_blocked_vs_open": {
+          "group_training_blocked": {
+            "n": 4,
+            "mean": 2.25,
+            "sd": 0.5,
+            "median": 2.0,
+            "q25": 2.0,
+            "q75": 2.25,
+            "iqr": 0.25
+          },
+          "group_training_open": {
+            "n": 30,
+            "mean": 1.8,
+            "sd": 1.03,
+            "median": 1.5,
+            "q25": 1.0,
+            "q75": 2.0,
+            "iqr": 1.0
+          },
+          "n1": 4,
+          "n2": 30,
+          "u_stat": 84.5,
+          "rank_biserial_r": 0.408,
+          "p_value": 0.235273,
+          "exact_p_value": 0.235273,
+          "asymptotic_p_value": 0.168451,
+          "p_value_method": "exact_combinatorial_midrank"
+        }
       },
       "fisher_multi_engine_cited_vs_llms_txt": {
         "table": [
@@ -1109,7 +1335,8 @@
         ],
         "odds_ratio": 0.55,
         "odds_ratio_infinite": false,
-        "p_value": 0.685661
+        "p_value": 0.685661,
+        "p_value_method": "exact_fisher_two_sided"
       },
       "cited_domain_bot_allow_rates": {
         "chatgpt_cited_verifiable": 20,
@@ -1119,8 +1346,65 @@
         "chatgpt_cited_gptbot_allow_pct": 95.0,
         "perplexity_cited_verifiable": 35,
         "perplexity_cited_perplexitybot_allowed": 34,
-        "perplexity_cited_perplexitybot_allow_pct": 97.1
+        "perplexity_cited_perplexitybot_allow_pct": 97.1,
+        "perplexity_cited_perplexitybot_blocked_domains": [
+          "pcmag.com"
+        ],
+        "gemini_cited_verifiable": 8,
+        "gemini_cited_google_extended_allowed": 8,
+        "gemini_cited_google_extended_allow_pct": 100.0
       }
+    }
+  },
+  "multiple_testing_holm_bonferroni": {
+    "global_19_tests_count": 19,
+    "global_19_raw_p_values": {
+      "t1_fisher_perplexity_vs_chatgpt_3p": 2.25173e-09,
+      "t1_fisher_perplexity_vs_gemini_3p": 0.142208,
+      "t1_fisher_gemini_vs_chatgpt_3p": 0.186843,
+      "t4_mcnemar_oai_searchbot_vs_gptbot": 0.5,
+      "t4_mcnemar_chatgpt_user_vs_gptbot": 0.5,
+      "t4_mcnemar_claude_searchbot_vs_claudebot": 0.5,
+      "t4_mcnemar_claude_user_vs_claudebot": 0.5,
+      "t4_mcnemar_perplexitybot_vs_ccbot": 0.125,
+      "t4_mcnemar_perplexitybot_vs_gptbot": 0.5,
+      "t5_fisher_authorities_vs_saas_gptbot": 0.00163647,
+      "t5_fisher_tech_vs_biz_saas_llms": 0.207489,
+      "t5_fisher_saas_vs_publishers_llms": 1.0,
+      "t5_fisher_authorities_vs_saas_llms": 0.0853113,
+      "t5_fisher_authorities_vs_cited3p_llms": 0.0174881,
+      "t6_spearman_citations_vs_search_bots": 1.0,
+      "t6_spearman_citations_vs_training_bots": 0.16654,
+      "t6_mw_citations_llms_present_vs_absent": 0.382559,
+      "t6_mw_citations_training_blocked_vs_open": 0.140363,
+      "t6_fisher_multi_engine_vs_llms": 0.685661
+    },
+    "global_19_holm_p_values": {
+      "t1_fisher_perplexity_vs_chatgpt_3p": 4.27829e-08,
+      "t1_fisher_perplexity_vs_gemini_3p": 1.0,
+      "t1_fisher_gemini_vs_chatgpt_3p": 1.0,
+      "t4_mcnemar_oai_searchbot_vs_gptbot": 1.0,
+      "t4_mcnemar_chatgpt_user_vs_gptbot": 1.0,
+      "t4_mcnemar_claude_searchbot_vs_claudebot": 1.0,
+      "t4_mcnemar_claude_user_vs_claudebot": 1.0,
+      "t4_mcnemar_perplexitybot_vs_ccbot": 1.0,
+      "t4_mcnemar_perplexitybot_vs_gptbot": 1.0,
+      "t5_fisher_authorities_vs_saas_gptbot": 0.0294565,
+      "t5_fisher_tech_vs_biz_saas_llms": 1.0,
+      "t5_fisher_saas_vs_publishers_llms": 1.0,
+      "t5_fisher_authorities_vs_saas_llms": 1.0,
+      "t5_fisher_authorities_vs_cited3p_llms": 0.297298,
+      "t6_spearman_citations_vs_search_bots": 1.0,
+      "t6_spearman_citations_vs_training_bots": 1.0,
+      "t6_mw_citations_llms_present_vs_absent": 1.0,
+      "t6_mw_citations_training_blocked_vs_open": 1.0,
+      "t6_fisher_multi_engine_vs_llms": 1.0
+    },
+    "llms_subgroup_4_holm_p_values": {
+      "t5_fisher_tech_vs_biz_saas_llms": 0.414978,
+      "t5_fisher_saas_vs_publishers_llms": 1.0,
+      "t5_fisher_authorities_vs_saas_llms": 0.255934,
+      "t5_fisher_authorities_vs_cited3p_llms": 0.0699524
     }
   }
 }

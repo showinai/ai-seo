@@ -6,7 +6,9 @@ import math
 
 from ai_seo.citation_metrics import (
     compute_four_engine_citation_metrics,
+    descriptive_stats,
     fisher_exact_two_sided,
+    holm_bonferroni_adjust,
     jaccard_similarity,
     mann_whitney_u_test,
     mcnemar_exact_two_sided,
@@ -51,21 +53,40 @@ def test_mcnemar_exact_mann_whitney_and_spearman() -> None:
     assert math.isclose(mc["p_value"], 2 / 1024, rel_tol=1e-5)
     assert mcnemar_exact_two_sided(0, 0)["p_value"] is None
 
-    # Mann-Whitney U clearly separated distributions
+    # Mann-Whitney U clearly separated distributions (exact combinatorial DP: 2 / C(10,5) = 2/252)
     mw = mann_whitney_u_test([10.0, 11.0, 12.0, 13.0, 14.0], [1.0, 2.0, 3.0, 4.0, 5.0])
     assert mw["u_stat"] == 25.0
     assert mw["rank_biserial_r"] == 1.0
-    assert mw["p_value"] < 0.02
+    assert mw["p_value_method"] == "exact_combinatorial_midrank"
+    assert math.isclose(mw["exact_p_value"], 2 / 252, rel_tol=1e-4)
+    assert mw["asymptotic_p_value"] < 0.02
     assert mann_whitney_u_test([], [1.0])["p_value"] is None
     assert mann_whitney_u_test([1.0, 1.0], [1.0, 1.0])["p_value"] == 1.0
 
+    # Spearman exact permutation on heavily tied discrete vector (39/40 tied -> exact p = 1.0)
+    sp_tied = spearman_rank_correlation([1.0] * 39 + [1.0], [6.0] * 39 + [0.0])
+    assert sp_tied["rho"] is None
+    sp_tied2 = spearman_rank_correlation([1.0] * 38 + [2.0, 2.0], [6.0] * 39 + [0.0])
+    assert sp_tied2["p_value_method"] == "exact_permutation"
+    assert sp_tied2["exact_p_value"] is not None
+
     # Spearman monotonic perfect & inverse & constant
     sp_pos = spearman_rank_correlation([1, 2, 3, 4, 5], [10, 20, 30, 40, 50])
-    assert sp_pos["rho"] == 1.0 and sp_pos["p_value"] == 0.0
+    assert sp_pos["rho"] == 1.0 and sp_pos["asymptotic_p_value"] == 0.0
     sp_neg = spearman_rank_correlation([1, 2, 3, 4, 5, 6], [60, 50, 42, 31, 19, 5])
-    assert sp_neg["rho"] == -1.0 and sp_neg["p_value"] == 0.0
+    assert sp_neg["rho"] == -1.0 and sp_neg["asymptotic_p_value"] == 0.0
     assert spearman_rank_correlation([1, 1, 1], [1, 2, 3])["rho"] is None
     assert spearman_rank_correlation([1, 2], [1, 2])["rho"] is None
+
+    # Descriptive stats & Holm-Bonferroni step-down adjustment
+    ds = descriptive_stats([1.0, 2.0, 2.0, 4.0, 10.0])
+    assert ds["median"] == 2.0 and ds["q25"] == 2.0 and ds["q75"] == 4.0 and ds["iqr"] == 2.0
+    assert descriptive_stats([])["median"] is None
+    hb = holm_bonferroni_adjust({"a": 0.001, "b": 0.02, "c": 0.04, "d": None})
+    assert math.isclose(hb["a"], 0.003, rel_tol=1e-4)
+    assert math.isclose(hb["b"], 0.04, rel_tol=1e-4)
+    assert math.isclose(hb["c"], 0.04, rel_tol=1e-4)
+    assert hb["d"] is None
 
 
 def test_compute_four_engine_citation_metrics_null_honest_on_untriggered_engine() -> None:

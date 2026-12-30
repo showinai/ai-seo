@@ -5,8 +5,10 @@ Combines:
 2. Live multi-vertical SaaS & cited-source robots.txt + /llms.txt audit corpus
 
 Outputs machine-readable ``reproduce_results.json`` and camera-ready
-``paper_tables.md`` with exact 1-decimal rates, 95% Wilson CIs, and exact
-non-parametric hypothesis test p-values (100% Null-Honest).
+``paper_tables.md`` with exact 1-decimal rates, 95% Wilson CIs, exact
+combinatorial / permutation p-values alongside tie-corrected asymptotic values,
+Holm-Bonferroni FWER multiplicity adjustments across all 19 primary hypothesis
+tests, and 3P-only sensitivity slices (100% Null-Honest).
 """
 
 from __future__ import annotations
@@ -17,7 +19,9 @@ from typing import Any
 
 from ai_seo.citation_metrics import (
     compute_four_engine_citation_metrics,
+    descriptive_stats,
     fisher_exact_two_sided,
+    holm_bonferroni_adjust,
     mann_whitney_u_test,
     mcnemar_exact_two_sided,
     safe_pct,
@@ -80,7 +84,7 @@ def compute_crawler_and_llms_statistics(audit_payload: dict[str, Any]) -> dict[s
             elif dec["status"] == "explicit_allow":
                 explicit_allow_n += 1
         blocked_n = explicit_disallow_n + wildcard_disallow_n
-        per_bot.append({
+        entry: dict[str, Any] = {
             "bot": spec.name,
             "operator": spec.operator,
             "category": spec.category.value,
@@ -93,7 +97,10 @@ def compute_crawler_and_llms_statistics(audit_payload: dict[str, Any]) -> dict[s
             "allow_rate_pct": safe_pct(allowed_n, v_n),
             "block_rate_pct": safe_pct(blocked_n, v_n),
             "block_rate_ci95_pct": list(wilson_ci_95(blocked_n, v_n)),
-        })
+        }
+        if spec.name == "Google-Extended":
+            entry["token_semantics"] = "product_control_token_training_and_non_search_gemini_vertex_grounding"
+        per_bot.append(entry)
 
     # 3. Paired McNemar tests: Search Grounding Bot vs Training Bot from same/comparable operator
     paired_mcnemar: dict[str, dict[str, Any]] = {}
@@ -130,6 +137,7 @@ def compute_crawler_and_llms_statistics(audit_payload: dict[str, Any]) -> dict[s
             "search_allowed_training_blocked": search_allowed_train_blocked,
             "search_blocked_training_allowed": search_blocked_train_allowed,
             "p_value": test["p_value"],
+            "p_value_method": test["p_value_method"],
         }
 
     # 4. /llms.txt & /llms-full.txt adoption, spec compliance, and soft-404 HTML traps
@@ -190,7 +198,7 @@ def compute_crawler_and_llms_statistics(audit_payload: dict[str, Any]) -> dict[s
             "llms_soft_404_html_count": soft404_n,
         }
 
-    # 6. Breakdown by SaaS Category Group + Fisher test (Technical SaaS vs Business SaaS llms.txt adoption)
+    # 6. Breakdown by SaaS Category Group + Fisher tests
     by_vertical_group: list[dict[str, Any]] = []
     seen_groups = sorted({r["vertical_group"] for r in records if r["role"] == "saas_vendor"})
     for vg in seen_groups:
@@ -246,19 +254,20 @@ def compute_crawler_and_llms_statistics(audit_payload: dict[str, Any]) -> dict[s
     bench_robots_ok = [r for r in bench_records if r["robots"]["fetch_outcome"] in {"ok", "not_found"}]
     bench_llms_ok = [r for r in bench_records if r["llms_txt"]["spec_compliant"] is not None]
 
-    # Spearman correlations: citation count vs search bots allowed & training bots allowed
+    # Spearman correlations (exact permutation + asymptotic Student-t)
     cit_counts_rob = [float(r["benchmark_citations_total"]) for r in bench_robots_ok]
     search_allowed_vec = [float(r["robots"]["search_bots_allowed"]) for r in bench_robots_ok]
     train_allowed_vec = [float(r["robots"]["training_bots_allowed"]) for r in bench_robots_ok]
     spearman_cit_vs_search = spearman_rank_correlation(cit_counts_rob, search_allowed_vec)
     spearman_cit_vs_train = spearman_rank_correlation(cit_counts_rob, train_allowed_vec)
 
-    # Mann-Whitney U: citations of domains with valid /llms.txt vs without /llms.txt
+    # Mann-Whitney U (Pooled n=39 / n=40): citations by /llms.txt & by training-bot blocking
     cits_with_llms = [float(r["benchmark_citations_total"]) for r in bench_llms_ok if r["llms_txt"]["spec_compliant"] is True]
     cits_without_llms = [float(r["benchmark_citations_total"]) for r in bench_llms_ok if r["llms_txt"]["spec_compliant"] is False]
     mw_cit_by_llms = mann_whitney_u_test(cits_with_llms, cits_without_llms)
+    desc_with_llms = descriptive_stats(cits_with_llms)
+    desc_without_llms = descriptive_stats(cits_without_llms)
 
-    # Mann-Whitney U: citations of domains blocking >=1 training bot vs open_all
     cits_block_train = [
         float(r["benchmark_citations_total"])
         for r in bench_robots_ok
@@ -270,6 +279,31 @@ def compute_crawler_and_llms_statistics(audit_payload: dict[str, Any]) -> dict[s
         if r["robots"]["training_bots_allowed"] == r["robots"]["training_bots_total"]
     ]
     mw_cit_by_train_block = mann_whitney_u_test(cits_block_train, cits_open_train)
+    desc_block_train = descriptive_stats(cits_block_train)
+    desc_open_train = descriptive_stats(cits_open_train)
+
+    # 3P-only sensitivity slice (excluding the 6 focal cohort SaaS vendors to remove role confounding)
+    p3_llms_ok = [r for r in bench_llms_ok if r["role"] != "saas_vendor"]
+    p3_rob_ok = [r for r in bench_robots_ok if r["role"] != "saas_vendor"]
+    p3_cits_with_llms = [float(r["benchmark_citations_total"]) for r in p3_llms_ok if r["llms_txt"]["spec_compliant"] is True]
+    p3_cits_without_llms = [float(r["benchmark_citations_total"]) for r in p3_llms_ok if r["llms_txt"]["spec_compliant"] is False]
+    mw_p3_llms = mann_whitney_u_test(p3_cits_with_llms, p3_cits_without_llms)
+    desc_p3_with_llms = descriptive_stats(p3_cits_with_llms)
+    desc_p3_without_llms = descriptive_stats(p3_cits_without_llms)
+
+    p3_cits_block_train = [
+        float(r["benchmark_citations_total"])
+        for r in p3_rob_ok
+        if r["robots"]["training_bots_allowed"] < r["robots"]["training_bots_total"]
+    ]
+    p3_cits_open_train = [
+        float(r["benchmark_citations_total"])
+        for r in p3_rob_ok
+        if r["robots"]["training_bots_allowed"] == r["robots"]["training_bots_total"]
+    ]
+    mw_p3_train = mann_whitney_u_test(p3_cits_block_train, p3_cits_open_train)
+    desc_p3_block_train = descriptive_stats(p3_cits_block_train)
+    desc_p3_open_train = descriptive_stats(p3_cits_open_train)
 
     # Fisher test: Multi-engine cited (>=2 engines) vs single-engine cited by /llms.txt presence
     multi_llms_yes = sum(1 for r in bench_llms_ok if len(r.get("benchmark_engines_cited") or []) >= 2 and r["llms_txt"]["spec_compliant"] is True)
@@ -278,12 +312,18 @@ def compute_crawler_and_llms_statistics(audit_payload: dict[str, Any]) -> dict[s
     single_llms_no = sum(1 for r in bench_llms_ok if len(r.get("benchmark_engines_cited") or []) < 2 and r["llms_txt"]["spec_compliant"] is False)
     fisher_multi_engine_llms = fisher_exact_two_sided(multi_llms_yes, multi_llms_no, single_llms_yes, single_llms_no)
 
-    # Per-engine bots: among domains cited by ChatGPT vs Perplexity, how many allow OAI-SearchBot / PerplexityBot?
+    # Per-engine bots: ChatGPT (OAI-SearchBot / GPTBot), Perplexity (PerplexityBot), Gemini (Google-Extended)
     chatgpt_cited_rob = [r for r in bench_robots_ok if "chatgpt" in (r.get("benchmark_engines_cited") or [])]
     perp_cited_rob = [r for r in bench_robots_ok if "perplexity" in (r.get("benchmark_engines_cited") or [])]
+    gemini_cited_rob = [r for r in bench_robots_ok if "gemini" in (r.get("benchmark_engines_cited") or [])]
+
     chatgpt_oai_allowed = sum(1 for r in chatgpt_cited_rob if r["robots"]["bot_decisions"]["OAI-SearchBot"]["allowed"] is True)
     chatgpt_gptbot_allowed = sum(1 for r in chatgpt_cited_rob if r["robots"]["bot_decisions"]["GPTBot"]["allowed"] is True)
     perp_pbot_allowed = sum(1 for r in perp_cited_rob if r["robots"]["bot_decisions"]["PerplexityBot"]["allowed"] is True)
+    perp_pbot_blocked_domains = sorted(
+        r["domain"] for r in perp_cited_rob if r["robots"]["bot_decisions"]["PerplexityBot"]["allowed"] is False
+    )
+    gemini_gext_allowed = sum(1 for r in gemini_cited_rob if r["robots"]["bot_decisions"]["Google-Extended"]["allowed"] is True)
 
     return {
         "corpus_summary": {
@@ -367,14 +407,40 @@ def compute_crawler_and_llms_statistics(audit_payload: dict[str, Any]) -> dict[s
             "spearman_citations_vs_search_bots_allowed": spearman_cit_vs_search,
             "spearman_citations_vs_training_bots_allowed": spearman_cit_vs_train,
             "mann_whitney_citations_llms_present_vs_absent": {
-                "mean_citations_with_llms": round(sum(cits_with_llms) / len(cits_with_llms), 2) if cits_with_llms else None,
-                "mean_citations_without_llms": round(sum(cits_without_llms) / len(cits_without_llms), 2) if cits_without_llms else None,
+                "mean_citations_with_llms": desc_with_llms["mean"],
+                "sd_citations_with_llms": desc_with_llms["sd"],
+                "median_citations_with_llms": desc_with_llms["median"],
+                "iqr_citations_with_llms": [desc_with_llms["q25"], desc_with_llms["q75"]],
+                "mean_citations_without_llms": desc_without_llms["mean"],
+                "sd_citations_without_llms": desc_without_llms["sd"],
+                "median_citations_without_llms": desc_without_llms["median"],
+                "iqr_citations_without_llms": [desc_without_llms["q25"], desc_without_llms["q75"]],
                 **mw_cit_by_llms,
             },
             "mann_whitney_citations_training_blocked_vs_open": {
-                "mean_citations_training_blocked": round(sum(cits_block_train) / len(cits_block_train), 2) if cits_block_train else None,
-                "mean_citations_training_open": round(sum(cits_open_train) / len(cits_open_train), 2) if cits_open_train else None,
+                "mean_citations_training_blocked": desc_block_train["mean"],
+                "sd_citations_training_blocked": desc_block_train["sd"],
+                "median_citations_training_blocked": desc_block_train["median"],
+                "iqr_citations_training_blocked": [desc_block_train["q25"], desc_block_train["q75"]],
+                "mean_citations_training_open": desc_open_train["mean"],
+                "sd_citations_training_open": desc_open_train["sd"],
+                "median_citations_training_open": desc_open_train["median"],
+                "iqr_citations_training_open": [desc_open_train["q25"], desc_open_train["q75"]],
                 **mw_cit_by_train_block,
+            },
+            "third_party_only_sensitivity": {
+                "n_llms_verifiable": len(p3_llms_ok),
+                "n_robots_verifiable": len(p3_rob_ok),
+                "mann_whitney_3p_only_llms_present_vs_absent": {
+                    "group_with_llms": desc_p3_with_llms,
+                    "group_without_llms": desc_p3_without_llms,
+                    **mw_p3_llms,
+                },
+                "mann_whitney_3p_only_training_blocked_vs_open": {
+                    "group_training_blocked": desc_p3_block_train,
+                    "group_training_open": desc_p3_open_train,
+                    **mw_p3_train,
+                },
             },
             "fisher_multi_engine_cited_vs_llms_txt": fisher_multi_engine_llms,
             "cited_domain_bot_allow_rates": {
@@ -386,8 +452,63 @@ def compute_crawler_and_llms_statistics(audit_payload: dict[str, Any]) -> dict[s
                 "perplexity_cited_verifiable": len(perp_cited_rob),
                 "perplexity_cited_perplexitybot_allowed": perp_pbot_allowed,
                 "perplexity_cited_perplexitybot_allow_pct": safe_pct(perp_pbot_allowed, len(perp_cited_rob)),
+                "perplexity_cited_perplexitybot_blocked_domains": perp_pbot_blocked_domains,
+                "gemini_cited_verifiable": len(gemini_cited_rob),
+                "gemini_cited_google_extended_allowed": gemini_gext_allowed,
+                "gemini_cited_google_extended_allow_pct": safe_pct(gemini_gext_allowed, len(gemini_cited_rob)),
             },
         },
+    }
+
+
+def compute_multiple_testing_adjustments(cit: dict[str, Any], aud: dict[str, Any]) -> dict[str, Any]:
+    """Compute global 19-test and subgroup Holm-Bonferroni FWER adjusted p-values."""
+    f_t1 = cit["third_party_share_fisher_tests"]
+    mc_t4 = aud["paired_search_vs_training_mcnemar"]
+    ht_t5 = aud["vertical_and_role_hypothesis_tests"]
+    jl_t6 = aud["benchmark_joint_linkage"]
+
+    primary_19_raw: dict[str, float | None] = {
+        # Table 1 (3 tests)
+        "t1_fisher_perplexity_vs_chatgpt_3p": f_t1["perplexity_vs_chatgpt"]["p_value"],
+        "t1_fisher_perplexity_vs_gemini_3p": f_t1["perplexity_vs_gemini"]["p_value"],
+        "t1_fisher_gemini_vs_chatgpt_3p": f_t1["gemini_vs_chatgpt"]["p_value"],
+        # Table 4 (6 paired McNemar tests)
+        "t4_mcnemar_oai_searchbot_vs_gptbot": mc_t4["OAI-SearchBot_vs_GPTBot"]["p_value"],
+        "t4_mcnemar_chatgpt_user_vs_gptbot": mc_t4["ChatGPT-User_vs_GPTBot"]["p_value"],
+        "t4_mcnemar_claude_searchbot_vs_claudebot": mc_t4["Claude-SearchBot_vs_ClaudeBot"]["p_value"],
+        "t4_mcnemar_claude_user_vs_claudebot": mc_t4["Claude-User_vs_ClaudeBot"]["p_value"],
+        "t4_mcnemar_perplexitybot_vs_ccbot": mc_t4["PerplexityBot_vs_CCBot"]["p_value"],
+        "t4_mcnemar_perplexitybot_vs_gptbot": mc_t4["PerplexityBot_vs_GPTBot"]["p_value"],
+        # Table 5 (5 role/vertical Fisher tests)
+        "t5_fisher_authorities_vs_saas_gptbot": ht_t5["major_authorities_vs_saas_gptbot_block_fisher"]["p_value"],
+        "t5_fisher_tech_vs_biz_saas_llms": ht_t5["technical_vs_business_saas_llms_txt_fisher"]["p_value"],
+        "t5_fisher_saas_vs_publishers_llms": ht_t5["saas_vendors_vs_publishers_llms_txt_fisher"]["p_value"],
+        "t5_fisher_authorities_vs_saas_llms": ht_t5["major_authorities_vs_saas_llms_txt_fisher"]["p_value"],
+        "t5_fisher_authorities_vs_cited3p_llms": ht_t5["major_authorities_vs_cited_3p_llms_txt_fisher"]["p_value"],
+        # Table 6 (5 joint linkage tests)
+        "t6_spearman_citations_vs_search_bots": jl_t6["spearman_citations_vs_search_bots_allowed"]["p_value"],
+        "t6_spearman_citations_vs_training_bots": jl_t6["spearman_citations_vs_training_bots_allowed"]["p_value"],
+        "t6_mw_citations_llms_present_vs_absent": jl_t6["mann_whitney_citations_llms_present_vs_absent"]["p_value"],
+        "t6_mw_citations_training_blocked_vs_open": jl_t6["mann_whitney_citations_training_blocked_vs_open"]["p_value"],
+        "t6_fisher_multi_engine_vs_llms": jl_t6["fisher_multi_engine_cited_vs_llms_txt"]["p_value"],
+    }
+
+    llms_subgroup_4_raw: dict[str, float | None] = {
+        k: primary_19_raw[k]
+        for k in (
+            "t5_fisher_tech_vs_biz_saas_llms",
+            "t5_fisher_saas_vs_publishers_llms",
+            "t5_fisher_authorities_vs_saas_llms",
+            "t5_fisher_authorities_vs_cited3p_llms",
+        )
+    }
+
+    return {
+        "global_19_tests_count": len(primary_19_raw),
+        "global_19_raw_p_values": primary_19_raw,
+        "global_19_holm_p_values": holm_bonferroni_adjust(primary_19_raw),
+        "llms_subgroup_4_holm_p_values": holm_bonferroni_adjust(llms_subgroup_4_raw),
     }
 
 
@@ -395,72 +516,86 @@ def render_paper_tables_markdown(results: dict[str, Any]) -> str:
     """Render camera-ready Markdown tables with exact verified statistics for paper authoring."""
     cit = results["four_engine_citation_benchmark"]
     aud = results["live_ai_crawler_and_llms_audit"]
+    mt = results["multiple_testing_holm_bonferroni"]
+    holm_all = mt["global_19_holm_p_values"]
+    holm_llms = mt["llms_subgroup_4_holm_p_values"]
     cs = aud["corpus_summary"]
     lines: list[str] = []
 
     lines.append("# Reproducible Empirical Tables — `ai-seo` v0.1.0")
     lines.append("")
-    lines.append("> Generated deterministically by `ai-seo reproduce`. Zero synthetic imputation; all unavailable/untriggered/WAF-blocked denominators are reported honestly as `N/A (null)`.")
+    lines.append("> Generated deterministically by `ai-seo reproduce`. Zero synthetic imputation; all unavailable/untriggered/WAF-blocked denominators are reported honestly as `N/A (null)`. All p-values report exact combinatorial / permutation inference alongside global 19-test Holm-Bonferroni FWER adjustment.")
     lines.append("")
 
     # Table 1: Four-engine grounding asymmetry
     lines.append("## Table 1. Four-Engine AI Search Grounding & Citation Asymmetry (Email Marketing Benchmark, N=52)")
     lines.append("")
-    lines.append("| Engine | Evals | Triggered (%) | Total Citations | Mean Cit/Eval | 3P Citations | 3P Share (95% Wilson CI) | Vendor Share | Unique Top-3P Domains |")
-    lines.append("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    lines.append("| Engine | Evals | Active Triggered (%) | URL-Grounded (%) | Total Citations | Mean Cit/Eval | Mean Cit/URL-Grounded | 3P Citations | 3P Share (95% Wilson CI) | Vendor Share | Unique Top-5 Listed 3P Domains |")
+    lines.append("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     for e in cit["by_engine"]:
         ci = e["third_party_share_ci95_pct"]
         ci_str = f"{_fmt_pct(e['third_party_share_pct'])} ([{ci[0]}%, {ci[1]}%])" if ci[0] is not None else "N/A (null)"
+        m_ug = "N/A (null)" if e["mean_citations_per_url_grounded"] is None else f"{e['mean_citations_per_url_grounded']}"
         lines.append(
             f"| {e['label']} | {e['evaluations']} | {e['triggered_responses']}/{e['evaluations']} ({_fmt_pct(e['trigger_rate_pct'])}) "
-            f"| {e['total_citations']} | {e['mean_citations_per_eval']} | {e['third_party_citations']} | {ci_str} "
-            f"| {_fmt_pct(e['vendor_share_pct'])} | {e['unique_top_third_party_domains']} |"
+            f"| {e['url_grounded_responses']}/{e['evaluations']} ({_fmt_pct(e['url_grounded_rate_pct'])}) "
+            f"| {e['total_citations']} | {e['mean_citations_per_eval']} | {m_ug} | {e['third_party_citations']} | {ci_str} "
+            f"| {_fmt_pct(e['vendor_share_pct'])} | {e['unique_top5_listed_third_party_domains']} |"
         )
     ov = cit["overall"]
     ov_ci = ov["third_party_share_ci95_pct"]
     lines.append(
         f"| **All 4 Engines Combined** | **{ov['total_evaluations']}** | **{ov['active_triggered_evaluations']}/{ov['total_evaluations']}** "
-        f"| **{ov['total_citations']}** | **{ov['mean_citations_per_eval']}** | **{ov['third_party_citations']}** "
+        f"| **{ov['url_grounded_evaluations']}/{ov['total_evaluations']}** "
+        f"| **{ov['total_citations']}** | **{ov['mean_citations_per_eval']}** | **{ov['mean_citations_per_url_grounded']}** | **{ov['third_party_citations']}** "
         f"| **{_fmt_pct(ov['third_party_share_pct'])} ([{ov_ci[0]}%, {ov_ci[1]}%])** | **{_fmt_pct(ov['vendor_share_pct'])}** "
-        f"| **{ov['unique_third_party_domains_in_top_list']}** |"
+        f"| **{ov['unique_top5_listed_third_party_domains']}** |"
     )
     lines.append("")
     f_pc = cit["third_party_share_fisher_tests"]["perplexity_vs_chatgpt"]
     f_pg = cit["third_party_share_fisher_tests"]["perplexity_vs_gemini"]
     f_gc = cit["third_party_share_fisher_tests"]["gemini_vs_chatgpt"]
     lines.append(
-        f"- **Exact Fisher's Tests on 3P vs Vendor Share**: Perplexity vs ChatGPT `OR={f_pc['odds_ratio']}`, `p={_fmt_p(f_pc['p_value'])}`; "
-        f"Perplexity vs Gemini `OR={f_pg['odds_ratio']}`, `p={_fmt_p(f_pg['p_value'])}`; "
-        f"Gemini vs ChatGPT `OR={f_gc['odds_ratio']}`, `p={_fmt_p(f_gc['p_value'])}`."
+        f"- **Exact Fisher's Tests on 3P vs Vendor Share**: Perplexity vs ChatGPT `OR={f_pc['odds_ratio']}`, `p={_fmt_p(f_pc['p_value'])}` (`p_Holm={_fmt_p(holm_all['t1_fisher_perplexity_vs_chatgpt_3p'])}`); "
+        f"Perplexity vs Gemini `OR={f_pg['odds_ratio']}`, `p={_fmt_p(f_pg['p_value'])}` (`p_Holm={_fmt_p(holm_all['t1_fisher_perplexity_vs_gemini_3p'])}`); "
+        f"Gemini vs ChatGPT `OR={f_gc['odds_ratio']}`, `p={_fmt_p(f_gc['p_value'])}` (`p_Holm={_fmt_p(holm_all['t1_fisher_gemini_vs_chatgpt_3p'])}`)."
     )
     lines.append("")
 
-    # Table 2: Pairwise cross-engine Top-1 agreement & Jaccard overlap
-    lines.append("## Table 2. Cross-Engine Top-1 Brand Agreement vs. Cited-Domain Jaccard Overlap")
+    # Table 2: Pairwise cross-engine Top-1 cohort brand agreement & Jaccard overlap
+    lines.append("## Table 2. Cross-Engine First-Mentioned Cohort Brand Agreement vs. Top-5 Listed 3P Domain Jaccard Overlap")
     lines.append("")
-    lines.append("| Engine Pair | Comparable Prompts | Matching #1 | Top-1 Agreement (95% CI) | Shared 3P Domains | Jaccard Overlap |")
-    lines.append("| :--- | ---: | ---: | ---: | ---: | ---: |")
+    lines.append("| Engine Pair | Comparable Prompts | Matching #1 Cohort Brand | Top-1 Agreement (95% CI) | Shared Top-5 Listed 3P Domains | Top-5 Listed Jaccard | Catalog-Reconciled Jaccard |")
+    lines.append("| :--- | ---: | ---: | ---: | ---: | ---: | ---: |")
     for pair_key, agr in cit["pairwise_top1_agreement"].items():
         jac = cit["pairwise_domain_jaccard"][pair_key]
         ci = agr["agreement_ci95_pct"]
         agr_str = f"{_fmt_pct(agr['agreement_pct'])} ([{ci[0]}%, {ci[1]}%])" if ci[0] is not None else "N/A (null)"
         jac_str = "N/A (null)" if jac["jaccard_index"] is None else f"{jac['jaccard_index']:.4f}"
+        rjac_str = "N/A (null)" if jac["reconciled_with_catalog_jaccard_index"] is None else f"{jac['reconciled_with_catalog_jaccard_index']:.4f} ({jac['reconciled_with_catalog_shared_domains']} shared)"
         lines.append(
             f"| `{pair_key}` | {agr['comparable_prompts']} | {agr['matching_top1_prompts']} | {agr_str} "
-            f"| {jac['shared_domains']} / ({jac['domains_e1']}, {jac['domains_e2']}) | {jac_str} |"
+            f"| {jac['shared_domains']} / ({jac['domains_e1']}, {jac['domains_e2']}) | {jac_str} | {rjac_str} |"
         )
+    trunc = ov["top5_truncation_audit"]
+    lines.append("")
+    lines.append(
+        f"- **Top-5 Truncation Reconciliation**: `{trunc['truncated_active_responses']}` active responses truncate per-response third-party domain lists at 5 entries (`{trunc['truncated_third_party_citation_slots']}` overflow slots). "
+        f"Catalog-only cross-engine links outside per-response Top-5 lists: `{json.dumps(trunc['catalog_only_engine_links'])}`."
+    )
     lines.append("")
 
-    # Table 3: Cohort Brand Mention vs Explicit Domain Citation Gap
-    lines.append("## Table 3. Brand Mention Rate vs. Explicit Domain Citation Gap (N=52 All / N=42 Triggered)")
+    # Table 3: Cohort Brand Mention vs Explicit Domain Citation Gap (All-4 & Active-3)
+    lines.append("## Table 3. Brand Mention Rate vs. Explicit Domain Citation Gap (All-4 N=52 & Active-3 N=42)")
     lines.append("")
-    lines.append("| Brand | Domain | Mentions | All-4 Mention Rate | Active-3 Mention Rate | Explicit Citation Rate | Mention-to-Citation Gap | Win Rate | ChatGPT | Gemini | Perplexity | Google AIO |")
-    lines.append("| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    lines.append("| Brand | Domain | Mentions | All-4 Mention | Active-3 Mention | Explicit Cited Evals | All-4 Explicit | Active-3 Explicit | All-4 Gap | Active-3 Gap | Win Rate | ChatGPT | Gemini | Perplexity | Google AIO |")
+    lines.append("| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     for b in cit["cohort_brands"]:
         lines.append(
             f"| {b['brand_name']} | `{b['brand_domain']}` | {b['mentions_count']} | {_fmt_pct(b['all4_mention_rate_pct'])} "
-            f"| {_fmt_pct(b['active3_mention_rate_pct'])} | {_fmt_pct(b['explicit_citation_rate_pct'])} "
-            f"| +{b['mention_to_citation_gap_pp']} pp | {_fmt_pct(b['win_rate_pct'])} "
+            f"| {_fmt_pct(b['active3_mention_rate_pct'])} | {b['explicit_cited_evaluations']} | {_fmt_pct(b['explicit_citation_rate_pct'])} "
+            f"| {_fmt_pct(b['active3_explicit_citation_rate_pct'])} | +{b['mention_to_citation_gap_pp']} pp "
+            f"| +{b['active3_mention_to_citation_gap_pp']} pp | {_fmt_pct(b['win_rate_pct'])} "
             f"| {_fmt_pct(b['chatgpt_rate_pct'])} | {_fmt_pct(b['gemini_rate_pct'])} | {_fmt_pct(b['perplexity_rate_pct'])} | N/A (0/10) |"
         )
     lines.append("")
@@ -473,18 +608,29 @@ def render_paper_tables_markdown(results: dict[str, Any]) -> str:
     for row in aud["per_bot_matrix"]:
         ci = row["block_rate_ci95_pct"]
         ci_str = f"{_fmt_pct(row['block_rate_pct'])} ([{ci[0]}%, {ci[1]}%])" if ci[0] is not None else "N/A"
+        bot_disp = "`Google-Extended`* (control token)" if row["bot"] == "Google-Extended" else f"`{row['bot']}`"
         lines.append(
-            f"| `{row['bot']}` | {row['operator']} | `{row['category']}` | {row['allowed_count']}/{row['verifiable_domains']} "
+            f"| {bot_disp} | {row['operator']} | `{row['category']}` | {row['allowed_count']}/{row['verifiable_domains']} "
             f"| {row['blocked_count']} ({row['explicit_disallow_count']} / {row['wildcard_disallow_count']}) | {ci_str} |"
         )
     lines.append("")
+    lines.append("- *Note*: `Google-Extended` is a product-level control token (not a standalone crawler) governing both Gemini model training and non-Search Gemini Apps / Vertex AI grounding.")
     lines.append(f"- **Robots Fetch Outcomes**: `{json.dumps(cs['robots_fetch_outcomes'])}`")
     lines.append(f"- **Policy Archetypes**: `{json.dumps(cs['robots_policy_archetypes'])}`")
     lines.append("- **Paired Search-vs-Training Exact McNemar Tests**:")
+    mc_keys = {
+        "OAI-SearchBot_vs_GPTBot": "t4_mcnemar_oai_searchbot_vs_gptbot",
+        "ChatGPT-User_vs_GPTBot": "t4_mcnemar_chatgpt_user_vs_gptbot",
+        "Claude-SearchBot_vs_ClaudeBot": "t4_mcnemar_claude_searchbot_vs_claudebot",
+        "Claude-User_vs_ClaudeBot": "t4_mcnemar_claude_user_vs_claudebot",
+        "PerplexityBot_vs_CCBot": "t4_mcnemar_perplexitybot_vs_ccbot",
+        "PerplexityBot_vs_GPTBot": "t4_mcnemar_perplexitybot_vs_gptbot",
+    }
     for k, m in aud["paired_search_vs_training_mcnemar"].items():
         lines.append(
             f"  - `{k}`: Search-Allowed & Training-Blocked = **{m['search_allowed_training_blocked']}**, "
-            f"Search-Blocked & Training-Allowed = **{m['search_blocked_training_allowed']}**, exact `p={_fmt_p(m['p_value'])}`"
+            f"Search-Blocked & Training-Allowed = **{m['search_blocked_training_allowed']}**, "
+            f"exact `p={_fmt_p(m['p_value'])}` (`p_Holm={_fmt_p(holm_all[mc_keys[k]])}`)"
         )
     lines.append("")
 
@@ -519,62 +665,81 @@ def render_paper_tables_markdown(results: dict[str, Any]) -> str:
     lines.append(
         f"- **HTTP 200 Spec-Drift & Soft-404 Audit**: Out of **{cs['llms_txt_http200_total']}** domains returning `HTTP 200` on `/llms.txt`, "
         f"**{cs['llms_txt_soft_404_html_count']} ({_fmt_pct(cs['llms_txt_soft_404_false_positive_rate_among_200_pct'])})** served HTML SPA soft-404s, "
-        f"while **{cs['llms_txt_non_compliant_200_count']} ({_fmt_pct(cs['llms_txt_non_compliant_200_rate_pct'])})** returned plain/Markdown text failing `llmstxt.org` structure (missing `# H1` or Markdown `[title](url)` links)."
+        f"while **{cs['llms_txt_non_compliant_200_count']} ({_fmt_pct(cs['llms_txt_non_compliant_200_rate_pct'])})** returned plain/Markdown text failing `llmstxt.org` structure."
     )
     lines.append(
         f"- **Major Authorities vs. B2B SaaS Vendors `GPTBot` Blocking (Fisher Exact)**: "
         f"Authorities `{ag['authorities_blocked']}/{ag['authorities_total']} ({_fmt_pct(ag['authorities_pct'])})` vs "
-        f"SaaS `{ag['saas_blocked']}/{ag['saas_total']} ({_fmt_pct(ag['saas_pct'])})`, `p={_fmt_p(ag['p_value'])}`."
+        f"SaaS `{ag['saas_blocked']}/{ag['saas_total']} ({_fmt_pct(ag['saas_pct'])})`, `p={_fmt_p(ag['p_value'])}` (`p_Holm={_fmt_p(holm_all['t5_fisher_authorities_vs_saas_gptbot'])}`)."
     )
     lines.append(
-        f"- **Major Authorities vs. SaaS & Cited-3P `/llms.txt` Adoption (Fisher Exact)**: "
-        f"Authorities `{al_s['authorities_valid']}/{al_s['authorities_total']} ({_fmt_pct(al_s['authorities_pct'])})` vs "
-        f"SaaS `{al_s['saas_valid']}/{al_s['saas_total']} ({_fmt_pct(al_s['saas_pct'])})` (`OR={al_s['odds_ratio']}`, `p={_fmt_p(al_s['p_value'])}`) "
-        f"and vs Cited-3P `{al_c['cited_3p_valid']}/{al_c['cited_3p_total']} ({_fmt_pct(al_c['cited_3p_pct'])})` (`OR={al_c['odds_ratio']}`, `p={_fmt_p(al_c['p_value'])}`)."
+        f"- **Major Authorities vs. Cited-3P `/llms.txt` Adoption (Exploratory Trend)**: "
+        f"Authorities `{al_c['authorities_valid']}/{al_c['authorities_total']} ({_fmt_pct(al_c['authorities_pct'])})` vs "
+        f"Cited-3P `{al_c['cited_3p_valid']}/{al_c['cited_3p_total']} ({_fmt_pct(al_c['cited_3p_pct'])})`, "
+        f"`OR={al_c['odds_ratio']}`, raw `p={_fmt_p(al_c['p_value'])}`, 4-test subgroup `p_Holm={_fmt_p(holm_llms['t5_fisher_authorities_vs_cited3p_llms'])}`, global `p_Holm={_fmt_p(holm_all['t5_fisher_authorities_vs_cited3p_llms'])}`."
     )
     lines.append(
-        f"- **Technical SaaS vs. Business SaaS `/llms.txt` Fisher Exact Test**: "
-        f"Tech `{tb['technical_saas_valid']}/{tb['technical_saas_total']} ({_fmt_pct(tb['technical_saas_pct'])})` vs "
-        f"Biz `{tb['business_saas_valid']}/{tb['business_saas_total']} ({_fmt_pct(tb['business_saas_pct'])})`, `OR={tb['odds_ratio']}`, `p={_fmt_p(tb['p_value'])}`."
-    )
-    lines.append(
-        f"- **All SaaS Vendors vs. All 3P Publishers+Authorities Pooled `/llms.txt` Fisher Exact Test**: "
-        f"SaaS `{sp['saas_valid']}/{sp['saas_total']} ({_fmt_pct(sp['saas_pct'])})` vs "
-        f"Pooled 3P `{sp['publishers_valid']}/{sp['publishers_total']} ({_fmt_pct(sp['publishers_pct'])})`, `OR={sp['odds_ratio']}`, `p={_fmt_p(sp['p_value'])}`."
+        f"- **Major Authorities vs. SaaS `/llms.txt`**: `OR={al_s['odds_ratio']}`, raw `p={_fmt_p(al_s['p_value'])}`, subgroup `p_Holm={_fmt_p(holm_llms['t5_fisher_authorities_vs_saas_llms'])}`; "
+        f"**Tech vs Biz SaaS**: `OR={tb['odds_ratio']}`, raw `p={_fmt_p(tb['p_value'])}`; **SaaS vs Pooled 3P**: `OR={sp['odds_ratio']}`, raw `p={_fmt_p(sp['p_value'])}`."
     )
     lines.append("")
 
-    # Table 6: Joint Linkage on Benchmark-Linked Domains
+    # Table 6: Joint Linkage on Benchmark-Linked Domains (with Medians/IQRs, Exact & Asymp p, Holm p, and 3P-Only Sensitivity)
     jl = aud["benchmark_joint_linkage"]
-    lines.append(f"## Table 6. Joint Statistical Linkage: 4-Engine Citations vs. `robots.txt` & `/llms.txt` (Benchmark-Linked n={jl['benchmark_domains_audited']})")
-    lines.append("")
-    lines.append("| Hypothesis Test | Metric / Sample | Statistic | Exact p-value |")
-    lines.append("| :--- | :--- | :--- | ---: |")
     s_sb = jl["spearman_citations_vs_search_bots_allowed"]
     s_tb = jl["spearman_citations_vs_training_bots_allowed"]
     mw_l = jl["mann_whitney_citations_llms_present_vs_absent"]
     mw_t = jl["mann_whitney_citations_training_blocked_vs_open"]
     f_me = jl["fisher_multi_engine_cited_vs_llms_txt"]
-    lines.append(f"| Citations vs. Search Bots Allowed (Spearman) | n={s_sb['n']} verifiable | rho={s_sb['rho']} | {_fmt_p(s_sb['p_value'])} |")
-    lines.append(f"| Citations vs. Training Bots Allowed (Spearman) | n={s_tb['n']} verifiable | rho={s_tb['rho']} | {_fmt_p(s_tb['p_value'])} |")
+    p3s = jl["third_party_only_sensitivity"]
+    p3_l = p3s["mann_whitney_3p_only_llms_present_vs_absent"]
+    p3_t = p3s["mann_whitney_3p_only_training_blocked_vs_open"]
+
+    lines.append(f"## Table 6. Joint Statistical Linkage: 4-Engine Citations vs. `robots.txt` & `/llms.txt` (Benchmark-Linked n={jl['benchmark_domains_audited']})")
+    lines.append("")
+    lines.append("| Hypothesis Test | Sample & Distribution (Median [IQR]; Mean ± SD) | Statistic | Two-Sided Exact p (Asymp p) | Global 19-Test p_Holm |")
+    lines.append("| :--- | :--- | :--- | ---: | ---: |")
     lines.append(
-        f"| Citations: Valid `/llms.txt` vs. Absent (Mann-Whitney U) | n1={mw_l['n1']} (mean={mw_l['mean_citations_with_llms']}), n2={mw_l['n2']} (mean={mw_l['mean_citations_without_llms']}) "
-        f"| U={mw_l['u_stat']}, r={mw_l['rank_biserial_r']} | {_fmt_p(mw_l['p_value'])} |"
+        f"| Citations vs. Search Bots Allowed (Spearman) | n={s_sb['n']} verifiable (39/40 tied at 6/6) | rho={s_sb['rho']} "
+        f"| {_fmt_p(s_sb['exact_p_value'])} ({_fmt_p(s_sb['asymptotic_p_value'])}) | {_fmt_p(holm_all['t6_spearman_citations_vs_search_bots'])} |"
     )
     lines.append(
-        f"| Citations: Blocks >=1 Training Bot vs. Open (Mann-Whitney U) | n1={mw_t['n1']} (mean={mw_t['mean_citations_training_blocked']}), n2={mw_t['n2']} (mean={mw_t['mean_citations_training_open']}) "
-        f"| U={mw_t['u_stat']}, r={mw_t['rank_biserial_r']} | {_fmt_p(mw_t['p_value'])} |"
+        f"| Citations vs. Training Bots Allowed (Spearman) | n={s_tb['n']} verifiable (35/40 tied at 8/8) | rho={s_tb['rho']} "
+        f"| {_fmt_p(s_tb['exact_p_value'])} ({_fmt_p(s_tb['asymptotic_p_value'])}) | {_fmt_p(holm_all['t6_spearman_citations_vs_training_bots'])} |"
     )
     lines.append(
-        f"| Multi-Engine Cited (>=2) vs. Valid `/llms.txt` (Fisher Exact) | table={f_me['table']} | OR={f_me['odds_ratio']} | {_fmt_p(f_me['p_value'])} |"
+        f"| Citations: Valid `/llms.txt` vs. Absent (Pooled MW U) | Valid n1={mw_l['n1']}: Med {mw_l['median_citations_with_llms']} [{mw_l['iqr_citations_with_llms'][0]}–{mw_l['iqr_citations_with_llms'][1]}], {mw_l['mean_citations_with_llms']}±{mw_l['sd_citations_with_llms']}; "
+        f"Absent n2={mw_l['n2']}: Med {mw_l['median_citations_without_llms']} [{mw_l['iqr_citations_without_llms'][0]}–{mw_l['iqr_citations_without_llms'][1]}], {mw_l['mean_citations_without_llms']}±{mw_l['sd_citations_without_llms']} "
+        f"| U={mw_l['u_stat']}, r={mw_l['rank_biserial_r']} | {_fmt_p(mw_l['exact_p_value'])} ({_fmt_p(mw_l['asymptotic_p_value'])}) | {_fmt_p(holm_all['t6_mw_citations_llms_present_vs_absent'])} |"
+    )
+    lines.append(
+        f"| Citations: Blocks >=1 Training Bot vs. Open (Pooled MW U) | Blocked n1={mw_t['n1']}: Med {mw_t['median_citations_training_blocked']} [{mw_t['iqr_citations_training_blocked'][0]}–{mw_t['iqr_citations_training_blocked'][1]}], {mw_t['mean_citations_training_blocked']}±{mw_t['sd_citations_training_blocked']}; "
+        f"Open n2={mw_t['n2']}: Med {mw_t['median_citations_training_open']} [{mw_t['iqr_citations_training_open'][0]}–{mw_t['iqr_citations_training_open'][1]}], {mw_t['mean_citations_training_open']}±{mw_t['sd_citations_training_open']} "
+        f"| U={mw_t['u_stat']}, r={mw_t['rank_biserial_r']} | {_fmt_p(mw_t['exact_p_value'])} ({_fmt_p(mw_t['asymptotic_p_value'])}) | {_fmt_p(holm_all['t6_mw_citations_training_blocked_vs_open'])} |"
+    )
+    lines.append(
+        f"| Multi-Engine Cited (>=2) vs. Valid `/llms.txt` (Fisher Exact) | table={f_me['table']} | OR={f_me['odds_ratio']} "
+        f"| {_fmt_p(f_me['p_value'])} (exact) | {_fmt_p(holm_all['t6_fisher_multi_engine_vs_llms'])} |"
+    )
+    lines.append(
+        f"| *Sensitivity (3P-Only, n=33)*: Valid `/llms.txt` vs. Absent (MW U) | Valid n1={p3_l['n1']}: Med {p3_l['group_with_llms']['median']} [{p3_l['group_with_llms']['q25']}–{p3_l['group_with_llms']['q75']}], {p3_l['group_with_llms']['mean']}±{p3_l['group_with_llms']['sd']}; "
+        f"Absent n2={p3_l['n2']}: Med {p3_l['group_without_llms']['median']} [{p3_l['group_without_llms']['q25']}–{p3_l['group_without_llms']['q75']}], {p3_l['group_without_llms']['mean']}±{p3_l['group_without_llms']['sd']} "
+        f"| U={p3_l['u_stat']}, r={p3_l['rank_biserial_r']} | {_fmt_p(p3_l['exact_p_value'])} ({_fmt_p(p3_l['asymptotic_p_value'])}) | sensitivity |"
+    )
+    lines.append(
+        f"| *Sensitivity (3P-Only, n=34)*: Blocks >=1 Training Bot vs. Open (MW U) | Blocked n1={p3_t['n1']}: Med {p3_t['group_training_blocked']['median']} [{p3_t['group_training_blocked']['q25']}–{p3_t['group_training_blocked']['q75']}], {p3_t['group_training_blocked']['mean']}±{p3_t['group_training_blocked']['sd']}; "
+        f"Open n2={p3_t['n2']}: Med {p3_t['group_training_open']['median']} [{p3_t['group_training_open']['q25']}–{p3_t['group_training_open']['q75']}], {p3_t['group_training_open']['mean']}±{p3_t['group_training_open']['sd']} "
+        f"| U={p3_t['u_stat']}, r={p3_t['rank_biserial_r']} | {_fmt_p(p3_t['exact_p_value'])} ({_fmt_p(p3_t['asymptotic_p_value'])}) | sensitivity |"
     )
     lines.append("")
     cbot = jl["cited_domain_bot_allow_rates"]
     lines.append(
-        f"- **Engine-Matched Crawler Allow Rates Among Cited Domains**: "
+        f"- **Engine-Matched Crawler / Control-Token Allow Rates Among Cited Domains**: "
         f"ChatGPT-cited domains allow `OAI-SearchBot` in **{cbot['chatgpt_cited_oai_searchbot_allowed']}/{cbot['chatgpt_cited_verifiable']} ({_fmt_pct(cbot['chatgpt_cited_oai_searchbot_allow_pct'])})** "
         f"and `GPTBot` in **{cbot['chatgpt_cited_gptbot_allowed']}/{cbot['chatgpt_cited_verifiable']} ({_fmt_pct(cbot['chatgpt_cited_gptbot_allow_pct'])})**; "
-        f"Perplexity-cited domains allow `PerplexityBot` in **{cbot['perplexity_cited_perplexitybot_allowed']}/{cbot['perplexity_cited_verifiable']} ({_fmt_pct(cbot['perplexity_cited_perplexitybot_allow_pct'])})**."
+        f"Perplexity-cited domains allow `PerplexityBot` in **{cbot['perplexity_cited_perplexitybot_allowed']}/{cbot['perplexity_cited_verifiable']} ({_fmt_pct(cbot['perplexity_cited_perplexitybot_allow_pct'])})** "
+        f"(sole exception: `{', '.join(cbot['perplexity_cited_perplexitybot_blocked_domains'])}`); "
+        f"Gemini-cited domains allow `Google-Extended` in **{cbot['gemini_cited_google_extended_allowed']}/{cbot['gemini_cited_verifiable']} ({_fmt_pct(cbot['gemini_cited_google_extended_allow_pct'])})**."
     )
     lines.append("")
     return "\n".join(lines)
@@ -591,13 +756,18 @@ def reproduce_paper_artifacts(
     citation_payload = json.loads(citation_dataset_path.read_text(encoding="utf-8"))
     audit_payload = json.loads(crawler_audit_path.read_text(encoding="utf-8"))
 
+    cit = compute_four_engine_citation_metrics(citation_payload)
+    aud = compute_crawler_and_llms_statistics(audit_payload)
+    mt = compute_multiple_testing_adjustments(cit, aud)
+
     results = {
         "schema_version": "ai_seo.reproduce_results.v1",
         "package_version": "0.1.0",
         "citation_dataset_provenance": citation_payload.get("provenance"),
         "crawler_audit_provenance": audit_payload.get("provenance"),
-        "four_engine_citation_benchmark": compute_four_engine_citation_metrics(citation_payload),
-        "live_ai_crawler_and_llms_audit": compute_crawler_and_llms_statistics(audit_payload),
+        "four_engine_citation_benchmark": cit,
+        "live_ai_crawler_and_llms_audit": aud,
+        "multiple_testing_holm_bonferroni": mt,
     }
 
     md = render_paper_tables_markdown(results)

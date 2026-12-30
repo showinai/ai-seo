@@ -1,27 +1,43 @@
 {
   "schema_version": "ai_seo.dataset_provenance.v1",
-  "generated_at_utc": "2026-12-30T08:30:41Z",
+  "generated_at_utc": "2026-12-30T11:15:00Z",
   "author": "Lucas Vance (ShowInAI Research)",
+  "orcid": "0009-0004-1476-4367",
   "contact": "research@showinai.com",
   "repository": "https://github.com/showinai/ai-seo",
+  "pypi_package": "https://pypi.org/project/ai-seo/",
+  "zenodo_doi": "10.5281/zenodo.25788824",
+  "huggingface_dataset": "https://huggingface.co/datasets/showinai/ai-seo-benchmark",
   "license_code": "MIT",
   "license_data": "CC-BY-4.0",
   "files": {
-    "email_marketing_4engine_2026_12.json": {
+    "data/email_marketing_4engine_2026_12.json": {
       "bytes": 55508,
       "sha256": "f60127f945af391bc1b691e7482e2c3d62a8c7cc33a68e4de33bc2205ba601e4"
     },
-    "live_ai_crawler_llms_audit_2026_12.json": {
+    "data/live_ai_crawler_llms_audit_2026_12.json": {
       "bytes": 646110,
       "sha256": "4222e1b5c740587b01fa98e62a4413f6493148ab1df9cc1917e667755ebecab7"
     },
-    "reproduce_results.json": {
-      "bytes": 32076,
-      "sha256": "ec2492df1505930409c7babace59444ddf8dd0005536dc199bf88adbeb574553"
+    "outputs/reproduce_results.json": {
+      "bytes": 43938,
+      "sha256": "722291d17baddf0358a448c0b7c2f8cabdfa19fc1b82e518461e374d7522db6d"
     },
-    "paper_tables.md": {
-      "bytes": 8803,
-      "sha256": "33c2f7dc01a56f08c5f886f74b12404539a25f3d950059eb314e35fa87329c39"
+    "outputs/paper_tables.md": {
+      "bytes": 10867,
+      "sha256": "229ec06948172ce26c381ad732edeb9448a5110dea18820689303ba5fd1ecae2"
+    },
+    "viewer/domain_governance_98.jsonl": {
+      "bytes": 138747,
+      "sha256": "f734bfe5bb72344c744910891e9c919e4cc235a8f21ad8fa3018f026a7d64313"
+    },
+    "viewer/four_engine_observations_52.jsonl": {
+      "bytes": 37834,
+      "sha256": "16daa754d6a51e3f3e0ad225c7f1cf7d6ce2853fa6cb1f17bb6aca56c761da00"
+    },
+    "viewer/cohort_brands_6.jsonl": {
+      "bytes": 4093,
+      "sha256": "39789935a3435b9db8c671cbd6f17875680cbeb10fc23674c39a6f60f80dc420"
     }
   }
 }

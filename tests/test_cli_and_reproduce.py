@@ -87,9 +87,33 @@ def test_reproduce_paper_is_deterministic_on_real_datasets(tmp_path: Path, capsy
     assert cli_out["total_citations"] == 331
     assert cli_out["domains_audited"] >= 90
 
-    # Re-run programmatically and assert byte-for-byte determinism
+    # Re-run programmatically and assert byte-for-byte determinism + Round 1 statistical invariants
     out_json2 = tmp_path / "reproduce_results_2.json"
     out_md2 = tmp_path / "paper_tables_2.md"
-    reproduce_paper_artifacts(CIT_DATA, AUD_DATA, out_json_path=out_json2, out_md_path=out_md2)
+    res = reproduce_paper_artifacts(CIT_DATA, AUD_DATA, out_json_path=out_json2, out_md_path=out_md2)
     assert out_json.read_text(encoding="utf-8") == out_json2.read_text(encoding="utf-8")
     assert out_md.read_text(encoding="utf-8") == out_md2.read_text(encoding="utf-8")
+
+    # Verify definitional separation (42 triggered vs 38 URL-grounded) & catalog reconciliation
+    ov = res["four_engine_citation_benchmark"]["overall"]
+    assert ov["active_triggered_evaluations"] == 42
+    assert ov["url_grounded_evaluations"] == 38
+    assert ov["top5_truncation_audit"]["truncated_active_responses"] == 14
+    assert ov["top5_truncation_audit"]["catalog_only_engine_links"] == [
+        {"root_domain": "nervecentral.com", "engine": "perplexity"}
+    ]
+
+    # Verify exact combinatorial/permutation p-values, 19-test Holm, 3P-only sensitivity & Gemini 8/8
+    mt = res["multiple_testing_holm_bonferroni"]
+    assert mt["global_19_tests_count"] == 19
+    assert abs(mt["llms_subgroup_4_holm_p_values"]["t5_fisher_authorities_vs_cited3p_llms"] - 0.07) < 1e-4
+
+    jl = res["live_ai_crawler_and_llms_audit"]["benchmark_joint_linkage"]
+    assert jl["spearman_citations_vs_search_bots_allowed"]["exact_p_value"] == 1.0
+    assert jl["mann_whitney_citations_llms_present_vs_absent"]["p_value_method"] == "exact_combinatorial_midrank"
+    assert jl["mann_whitney_citations_llms_present_vs_absent"]["median_citations_with_llms"] == 2.0
+    assert jl["third_party_only_sensitivity"]["n_llms_verifiable"] == 33
+    cbot = jl["cited_domain_bot_allow_rates"]
+    assert cbot["gemini_cited_verifiable"] == 8
+    assert cbot["gemini_cited_google_extended_allow_pct"] == 100.0
+    assert cbot["perplexity_cited_perplexitybot_blocked_domains"] == ["pcmag.com"]
