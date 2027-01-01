@@ -37,3 +37,20 @@ keywords:
   - perplexity
   - google ai overviews
   - gemini
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25788824"
+    description: "Archival Zenodo dataset and reproducible outputs (CC BY 4.0)"
+preferred-citation:
+  type: article
+  authors:
+    - family-names: "Vance"
+      given-names: "Lucas"
+      affiliation: "ShowInAI Research"
+      orcid: "https://orcid.org/0009-0004-1476-4367"
+  title: "Generative Engine Optimization and Answer Engine Citation Dynamics: An Empirical Audit of llms.txt Adoption, AI Crawler robots.txt Governance, and Four-Engine Brand Visibility"
+  journal: "Preprints.org"
+  year: 2026
+  month: 12
+  doi: "10.20944/preprints202612.3524.v1"
+  url: "https://www.preprints.org/manuscript/202612.3524/v1"

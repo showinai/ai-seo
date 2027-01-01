@@ -5,6 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](data/dataset_provenance.json)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Preprint DOI](https://img.shields.io/badge/Preprints.org-10.20944%2Fpreprints202612.3524.v1-orange.svg)](https://doi.org/10.20944/preprints202612.3524.v1)
+[![Dataset DOI](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.25788824-blue.svg)](https://doi.org/10.5281/zenodo.25788824)
 
 `ai-seo` provides deterministic, auditable instrumentation for measuring **AI search visibility** across **ChatGPT Search**, **Perplexity**, **Google AI Overviews**, and **Google Gemini**—combining RFC 9309 `robots.txt` auditing across 14 search-grounding and model-training AI crawlers, `llmstxt.org` Markdown specification validation with soft-404 HTML detection, and exact non-parametric hypothesis tests built solely on the Python standard library.
 
@@ -126,18 +128,35 @@ Full camera-ready tables are pre-rendered in [`outputs/paper_tables.md`](outputs
 
 ---
 
+## Companion Preprint & Archival Dataset
+
+- **Preprints.org Preprint**: Lucas Vance (2026), *"Generative Engine Optimization and Answer Engine Citation Dynamics: An Empirical Audit of `llms.txt` Adoption, AI Crawler `robots.txt` Governance, and Four-Engine Brand Visibility,"* Preprints.org, DOI: [`10.20944/preprints202612.3524.v1`](https://doi.org/10.20944/preprints202612.3524.v1) ([Manuscript page](https://www.preprints.org/manuscript/202612.3524/v1))
+- **Zenodo Archival Dataset (CC BY 4.0)**: DOI [`10.5281/zenodo.25788824`](https://doi.org/10.5281/zenodo.25788824) ([Record 25788824](https://zenodo.org/records/25788824))
+- **Hugging Face Dataset**: [`showinai/ai-seo-benchmark`](https://huggingface.co/datasets/showinai/ai-seo-benchmark)
+
 ## Citation
 
-If you use `ai-seo` or its empirical datasets in research or engineering work, please cite [`CITATION.cff`](CITATION.cff):
+If you use `ai-seo` or its empirical datasets in research or engineering work, please cite the accompanying preprint and [`CITATION.cff`](CITATION.cff):
 
 ```bibtex
+@article{vance2026geodynamics,
+  author       = {Vance, Lucas},
+  title        = {Generative Engine Optimization and Answer Engine Citation Dynamics: An Empirical Audit of llms.txt Adoption, AI Crawler robots.txt Governance, and Four-Engine Brand Visibility},
+  journal      = {Preprints.org},
+  year         = {2026},
+  month        = dec,
+  doi          = {10.20944/preprints202612.3524.v1},
+  url          = {https://www.preprints.org/manuscript/202612.3524/v1}
+}
+
 @software{vance2026aiseo,
   author       = {Vance, Lucas},
   title        = {ai-seo: Reproducible AI SEO, Generative Engine Optimization (GEO), Four-Engine Citation Variance, AI Crawler robots.txt, and llms.txt Evaluation Toolkit},
   year         = {2026},
   month        = dec,
-  version      = {0.1.0},
+  version      = {0.1.1},
   publisher    = {ShowInAI Research},
+  doi          = {10.5281/zenodo.25788824},
   url          = {https://github.com/showinai/ai-seo}
 }
 ```
